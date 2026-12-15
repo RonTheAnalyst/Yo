@@ -36,8 +36,8 @@
         }
 
         .card-container {
-            transition: transform 0.1s;
             transform-style: preserve-3d;
+            will-change: transform;
             width: 100%;
             max-width: 600px;
         }
@@ -156,25 +156,67 @@
     <audio id="specialSong" src="Mera Bhai.mp3" preload="auto"></audio>
 
     <script>
-        // --- 1. 3D Hover Effect for the Card ---
+        // --- 1. Smooth 3D Tilt (Desktop Mouse + Mobile Touch + Gentle Idle Float) ---
         const container = document.getElementById('cardContainer');
         const nameEl = document.getElementById('birthdayName');
         const song = document.getElementById('specialSong');
         const btn = document.getElementById('celebrateBtn');
-        
+
+        let targetX = 0, targetY = 0;
+        let currentX = 0, currentY = 0;
+        let isInteracting = false;
+
+        function animateCard() {
+            if (!isInteracting) {
+                const t = Date.now() * 0.0015;
+                targetX = Math.sin(t) * 4;
+                targetY = Math.cos(t * 0.8) * 3;
+            }
+
+            currentX += (targetX - currentX) * 0.1;
+            currentY += (targetY - currentY) * 0.1;
+
+            container.style.transform = `rotateY(${currentX.toFixed(2)}deg) rotateX(${currentY.toFixed(2)}deg)`;
+            requestAnimationFrame(animateCard);
+        }
+        animateCard();
+
+        // Desktop cursor
         document.addEventListener('mousemove', (e) => {
-            const xAxis = (window.innerWidth / 2 - e.pageX) / 30;
-            const yAxis = (window.innerHeight / 2 - e.pageY) / 30;
-            container.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+            isInteracting = true;
+            targetX = (window.innerWidth / 2 - e.pageX) / 25;
+            targetY = (window.innerHeight / 2 - e.pageY) / 25;
         });
 
         document.addEventListener('mouseleave', () => {
-            container.style.transform = `rotateY(0deg) rotateX(0deg)`;
-            container.style.transition = 'transform 0.5s ease';
+            isInteracting = false;
         });
 
-        document.addEventListener('mouseenter', () => {
-            container.style.transition = 'none';
+        // Mobile finger drag
+        document.addEventListener('touchstart', (e) => {
+            isInteracting = true;
+            const touch = e.touches[0];
+            targetX = (window.innerWidth / 2 - touch.clientX) / 18;
+            targetY = (window.innerHeight / 2 - touch.clientY) / 18;
+        }, { passive: true });
+
+        document.addEventListener('touchmove', (e) => {
+            isInteracting = true;
+            const touch = e.touches[0];
+            targetX = (window.innerWidth / 2 - touch.clientX) / 18;
+            targetY = (window.innerHeight / 2 - touch.clientY) / 18;
+        }, { passive: true });
+
+        document.addEventListener('touchend', () => {
+            isInteracting = false;
+        });
+
+        // Mobile phone tilt (Android & supported browsers)
+        window.addEventListener('deviceorientation', (e) => {
+            if (!isInteracting && e.gamma !== null && e.beta !== null) {
+                targetX = Math.max(-15, Math.min(15, e.gamma / 2.5));
+                targetY = Math.max(-15, Math.min(15, (e.beta - 45) / 2.5));
+            }
         });
 
         // Reset button state when audio finishes
