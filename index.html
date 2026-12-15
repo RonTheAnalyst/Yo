@@ -1,1 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday!</title>
+    <!-- Premium Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #FF416C;
+            --secondary: #FF4B2B;
+        }
 
+        body {
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            font-family: 'Poppins', sans-serif;
+            overflow-x: hidden;
+            perspective: 1000px;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .card-container {
+            transition: transform 0.1s;
+            transform-style: preserve-3d;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 3rem 2.8rem;
+            border-radius: 30px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2), 
+                        inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+            text-align: center;
+            animation: slideUpFade 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            transform: translateZ(30px);
+        }
+
+        .name {
+            background: linear-gradient(45deg, var(--primary), var(--secondary), #f953c6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: inline-block;
+            font-size: 3.2rem;
+            font-weight: 800;
+            margin-bottom: 1.2rem;
+            letter-spacing: -1.5px;
+            filter: drop-shadow(0px 4px 8px rgba(255, 65, 108, 0.3));
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+        }
+
+        .name.playing {
+            transform: scale(1.05);
+            filter: drop-shadow(0px 6px 16px rgba(255, 65, 108, 0.55));
+        }
+
+        p {
+            font-size: 1.02rem;
+            color: #444;
+            line-height: 1.75;
+            margin-bottom: 2.2rem;
+            font-weight: 400;
+            text-align: left;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            font-size: 1.15rem;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 20px rgba(255, 65, 108, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 15px 25px rgba(255, 65, 108, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(2px) scale(0.95);
+        }
+
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(40px) translateZ(30px); }
+            to { opacity: 1; transform: translateY(0) translateZ(30px); }
+        }
+
+        .star {
+            display: inline-block;
+            font-size: 50px;
+            margin-bottom: 10px;
+            animation: float 3s ease-in-out infinite;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.1));
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(10deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        @media (max-width: 600px) {
+            .card {
+                padding: 2.2rem 1.6rem;
+            }
+            .name {
+                font-size: 2.4rem;
+            }
+            p {
+                font-size: 0.96rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card-container" id="cardContainer">
+        <div class="card">
+            <div class="star">✨</div>
+            <br>
+            <span class="name" id="birthdayName">Happy Birthday!</span>
+            <p>Math says it's been 5 years since that time period, though my brain still thinks it was yesterday, and our friendship will always be special. I still can't forget how a random comment was a seed for our friendship, and you being my first friend from Jai Hind, that whole sequence will always be special to me. I still can't forget how when Pranil sir scolded me for trying to memorize math, you came to reassure me that it's okay. And tbh, for you, it's just pure admiration, how coming from some different city, you established your career over here, and after that writing a book and then also being active in dance and all, hats off to you! Happy Birthday, keep satisfying your soul, and yeah, didi ko bhi happy birthday bol diyo meri taraf se.</p>
+            
+            <button class="btn" id="celebrateBtn" onclick="celebrate()">Launch Celebration 🎉</button>
+        </div>
+    </div>
+
+    <!-- Your exported Audacity track -->
+    <audio id="specialSong" src="Mera Bhai.mp3" preload="auto"></audio>
+
+    <script>
+        // --- 1. 3D Hover Effect for the Card ---
+        const container = document.getElementById('cardContainer');
+        const nameEl = document.getElementById('birthdayName');
+        const song = document.getElementById('specialSong');
+        const btn = document.getElementById('celebrateBtn');
+        
+        document.addEventListener('mousemove', (e) => {
+            const xAxis = (window.innerWidth / 2 - e.pageX) / 30;
+            const yAxis = (window.innerHeight / 2 - e.pageY) / 30;
+            container.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+        });
+
+        document.addEventListener('mouseleave', () => {
+            container.style.transform = `rotateY(0deg) rotateX(0deg)`;
+            container.style.transition = 'transform 0.5s ease';
+        });
+
+        document.addEventListener('mouseenter', () => {
+            container.style.transition = 'none';
+        });
+
+        // Reset button state when audio finishes
+        song.addEventListener('ended', () => {
+            nameEl.classList.remove('playing');
+            btn.textContent = 'Replay Celebration 🎉';
+        });
+
+        // --- 2. Play Custom Song + Fireworks Confetti ---
+        function celebrate() {
+            song.currentTime = 0;
+            song.play().then(() => {
+                nameEl.classList.add('playing');
+                btn.textContent = 'Playing... 🎶';
+            }).catch(err => {
+                console.error('Audio playback failed:', err);
+            });
+
+            const duration = 5 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            const interval = setInterval(function() {
+                const timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    return clearInterval(interval);
+                }
+
+                const particleCount = 50 * (timeLeft / duration);
+                
+                confetti(Object.assign({}, defaults, { 
+                    particleCount, 
+                    origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+                    colors: ['#ff416c', '#ff4b2b', '#ffffff', '#ffd700']
+                }));
+                confetti(Object.assign({}, defaults, { 
+                    particleCount, 
+                    origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+                    colors: ['#23a6d5', '#23d5ab', '#ffffff', '#ffd700']
+                }));
+            }, 250);
+        }
+
+        // Small confetti pop on load
+        window.onload = () => {
+            setTimeout(() => {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+            }, 500);
+        };
+    </script>
+</body>
+</html>
