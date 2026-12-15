@@ -156,7 +156,7 @@
     <audio id="specialSong" src="Mera Bhai.mp3" preload="auto"></audio>
 
     <script>
-        // --- 1. Smooth 3D Tilt (Desktop Mouse + Mobile Touch + Gentle Idle Float) ---
+        // --- 1. Snappy 3D Tilt (Fast Gyroscope + Desktop Mouse + Mobile Touch) ---
         const container = document.getElementById('cardContainer');
         const nameEl = document.getElementById('birthdayName');
         const song = document.getElementById('specialSong');
@@ -164,17 +164,21 @@
 
         let targetX = 0, targetY = 0;
         let currentX = 0, currentY = 0;
-        let isInteracting = false;
+        let isTouchingOrHovering = false;
+        let hasGyro = false;
+        let baseBeta = null; // Auto-calibrates to the angle she naturally holds her phone
 
         function animateCard() {
-            if (!isInteracting) {
-                const t = Date.now() * 0.0015;
-                targetX = Math.sin(t) * 4;
-                targetY = Math.cos(t * 0.8) * 3;
+            // Only fall back to gentle idle float if neither mouse/touch nor gyroscope is active
+            if (!isTouchingOrHovering && !hasGyro) {
+                const t = Date.now() * 0.0022;
+                targetX = Math.sin(t) * 6;
+                targetY = Math.cos(t * 0.9) * 4;
             }
 
-            currentX += (targetX - currentX) * 0.1;
-            currentY += (targetY - currentY) * 0.1;
+            // Snappy easing (0.28 = ~3x faster response than before)
+            currentX += (targetX - currentX) * 0.28;
+            currentY += (targetY - currentY) * 0.28;
 
             container.style.transform = `rotateY(${currentX.toFixed(2)}deg) rotateX(${currentY.toFixed(2)}deg)`;
             requestAnimationFrame(animateCard);
@@ -183,41 +187,67 @@
 
         // Desktop cursor
         document.addEventListener('mousemove', (e) => {
-            isInteracting = true;
-            targetX = (window.innerWidth / 2 - e.pageX) / 25;
-            targetY = (window.innerHeight / 2 - e.pageY) / 25;
+            isTouchingOrHovering = true;
+            targetX = (window.innerWidth / 2 - e.pageX) / 22;
+            targetY = (window.innerHeight / 2 - e.pageY) / 22;
         });
 
         document.addEventListener('mouseleave', () => {
-            isInteracting = false;
+            isTouchingOrHovering = false;
         });
 
         // Mobile finger drag
         document.addEventListener('touchstart', (e) => {
-            isInteracting = true;
+            requestGyroPermission(); // Unlocks iOS Safari gyroscope on first tap
+            isTouchingOrHovering = true;
             const touch = e.touches[0];
-            targetX = (window.innerWidth / 2 - touch.clientX) / 18;
-            targetY = (window.innerHeight / 2 - touch.clientY) / 18;
+            targetX = (window.innerWidth / 2 - touch.clientX) / 15;
+            targetY = (window.innerHeight / 2 - touch.clientY) / 15;
         }, { passive: true });
 
         document.addEventListener('touchmove', (e) => {
-            isInteracting = true;
+            isTouchingOrHovering = true;
             const touch = e.touches[0];
-            targetX = (window.innerWidth / 2 - touch.clientX) / 18;
-            targetY = (window.innerHeight / 2 - touch.clientY) / 18;
+            targetX = (window.innerWidth / 2 - touch.clientX) / 15;
+            targetY = (window.innerHeight / 2 - touch.clientY) / 15;
         }, { passive: true });
 
         document.addEventListener('touchend', () => {
-            isInteracting = false;
+            isTouchingOrHovering = false;
         });
 
-        // Mobile phone tilt (Android & supported browsers)
-        window.addEventListener('deviceorientation', (e) => {
-            if (!isInteracting && e.gamma !== null && e.beta !== null) {
-                targetX = Math.max(-15, Math.min(15, e.gamma / 2.5));
-                targetY = Math.max(-15, Math.min(15, (e.beta - 45) / 2.5));
+        // Fast, high-sensitivity Gyroscope handler
+        function handleOrientation(e) {
+            if (e.gamma !== null && e.beta !== null) {
+                hasGyro = true;
+                if (baseBeta === null) {
+                    baseBeta = e.beta; // Calibrate neutral position to how she's holding the phone
+                }
+                if (!isTouchingOrHovering) {
+                    // Divisor 1.2 (was 2.5) + ±22° max swing makes small wrist movements immediately visible
+                    targetX = Math.max(-22, Math.min(22, e.gamma / 1.2));
+                    targetY = Math.max(-22, Math.min(22, (baseBeta - e.beta) / 1.2));
+                }
             }
-        });
+        }
+
+        window.addEventListener('deviceorientation', handleOrientation);
+
+        // iOS 13+ Safari requires explicit permission from a user gesture
+        let gyroPermissionRequested = false;
+        function requestGyroPermission() {
+            if (gyroPermissionRequested) return;
+            gyroPermissionRequested = true;
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                DeviceOrientationEvent.requestPermission()
+                    .then(state => {
+                        if (state === 'granted') {
+                            window.addEventListener('deviceorientation', handleOrientation);
+                        }
+                    })
+                    .catch(console.error);
+            }
+        }
 
         // Reset button state when audio finishes
         song.addEventListener('ended', () => {
@@ -227,6 +257,7 @@
 
         // --- 2. Play Custom Song + Fireworks Confetti ---
         function celebrate() {
+            requestGyroPermission();
             song.currentTime = 0;
             song.play().then(() => {
                 nameEl.classList.add('playing');
